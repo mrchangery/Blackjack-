@@ -1,0 +1,6 @@
+{
+  "appId": "com.mrchangery.blackjackdealer",
+  "appName": "Blackjack Dealer",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
