@@ -3,11 +3,9 @@ name: Build Android APK
 on:
 
 push:
-
-branches: [ main, master !
-
 workflow_dispatch:
 
+branches: [ main, master !
 jobs:
 
 build-apk:
