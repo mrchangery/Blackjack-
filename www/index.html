@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3b24" />
+  <title>Blackjack Dealer Simulator</title>
+  <style>
+    :root {
+      --felt-dark: #072818;
+      --felt-mid: #0d462b;
+      --felt-light: #14633e;
+      --gold: #e5b84b;
+      --gold-dim: #9e7c2b;
+      --text-main: #f3f7f4;
+      --text-muted: #a6c4b5;
+      --card-w: 84px;
+      --card-h: 120px;
+      --danger: #e05252;
+      --success: #38b764;
+      --panel-bg: rgba(4, 22, 13, 0.78);
+      --border-subtle: rgba(229, 184, 75, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text-main);
+      background: radial-gradient(circle at 50% 35%, var(--felt-light) 0%, var(--felt-mid) 55%, var(--felt-dark) 100%);
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 16px;
+      background: rgba(3, 16, 10, 0.85);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: 0.4px;
+      color: var(--gold);
+    }
+
+    .controls-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    select, button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(12, 52, 33, 0.9);
+      color: var(--text-main);
+      padding: 7px 11px;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: rgba(22, 82, 53, 0.95);
+      border-color: var(--gold);
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: linear-gradient(180deg, #f0c75e 0%, #c9972c 100%);
+      color: #161204;
+      font-weight: 700;
+      border: none;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #f6d374 0%, #d8a535 100%);
+    }
+
+    button.action-auto {
+      background: linear-gradient(180deg, #2b8a57 0%, #1c633d 100%);
+      border-color: #4cc984;
+      font-weight: 600;
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 290px;
+      gap: 14px;
+      padding: 14px;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 860px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .table-area {
+      position: relative;
+      border: 2px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 460px;
+      box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .table-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .shoe-box {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 12px;
+      min-width: 190px;
+    }
+
+    .shoe-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+
+    .shoe-bar-track {
+      position: relative;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .shoe-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38b764, #e5b84b);
+      width: 100%;
+      transition: width 0.25s ease;
+    }
+
+    .cut-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #ffea00;
+      left: 25%;
+    }
+
+    .table-arc-text {
+      text-align: center;
+      color: rgba(229, 184, 75, 0.55);
+      font-weight: 700;
+      letter-spacing: 2px;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      margin: 8px 0;
+    }
+
+    .dealer-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 190px;
+      gap: 12px;
+    }
+
+    .score-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .score-pill.bust {
+      border-color: var(--danger);
+      color: #ff8c8c;
+    }
+
+    .score-pill.bj {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .cards-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      min-height: var(--card-h);
+      perspective: 900px;
+    }
+
+    .card {
+      width: var(--card-w);
+      height: var(--card-h);
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: dealIn 0.25s ease-out;
+    }
+
+    @keyframes dealIn {
+      from {
+        opacity: 0;
+        transform: translateY(-22px) scale(0.92);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .card.is-facedown {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 9px;
+      backface-visibility: hidden;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 7px 8px;
+    }
+
+    .card-front {
+      background: #ffffff;
+      border: 1px solid #d5d9de;
+      color: #16181d;
+    }
+
+    .card-front.red {
+      color: #c82333;
+    }
+
+    .card-corner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      font-weight: 800;
+      font-size: 0.95rem;
+      width: 18px;
+    }
+
+    .card-corner.bottom {
+      align-self: flex-end;
+      transform: rotate(180deg);
+    }
+
+    .card-center {
+      font-size: 1.9rem;
+      text-align: center;
+      line-height: 1;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+      background: #143d7a;
+      border: 3px solid #ffffff;
+      background-image: repeating-linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.14) 0px,
+        rgba(255, 255, 255, 0.14) 4px,
+        transparent 4px,
+        transparent 8px
+      );
+    }
+
+    .status-banner {
+      text-align: center;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      min-height: 22px;
+      font-weight: 500;
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .action-bar button {
+      padding: 11px 16px;
+      font-size: 0.92rem;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 13px;
+    }
+
+    .panel h3 {
+      margin: 0 0 10px 0;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--gold);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    .stat-item {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+    }
+
+    .stat-val {
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .history-list {
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.8rem;
+    }
+
+    .history-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 6px 8px;
+      border-radius: 6px;
+    }
+
+    .badge {
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-weight: 700;
+      font-size: 0.74rem;
+    }
+
+    .badge-bust { background: rgba(224, 82, 82, 0.25); color: #ff9c9c; }
+    .badge-bj { background: rgba(229, 184, 75, 0.25); color: var(--gold); }
+    .badge-stand { background: rgba(56, 183, 100, 0.22); color: #84e8a4; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">♠ BLACKJACK DEALER SIMULATOR</div>
+    <div class="controls-top">
+      <select id="deckCount" title="Number of 52-card decks">
+        <option value="1">1 Deck (52)</option>
+        <option value="2">2 Decks (104)</option>
+        <option value="4">4 Decks (208)</option>
+        <option value="6" selected>6 Decks (312)</option>
+        <option value="8">8 Decks (416)</option>
+      </select>
+      <select id="soft17Rule" title="Dealer rule on Soft 17">
+        <option value="H17" selected>Hit Soft 17 (H17)</option>
+        <option value="S17">Stand All 17s (S17)</option>
+      </select>
+      <select id="holeMode" title="Hole card visibility">
+        <option value="hidden" selected>Hole Card Face-Down</option>
+        <option value="open">Both Cards Face-Up</option>
+      </select>
+      <button id="btnShuffle">Shuffle Shoe</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="table-area">
+      <div class="table-top-bar">
+        <div class="shoe-box">
+          <div class="shoe-label">
+            <span>Dealing Shoe</span>
+            <span id="shoeCountText">312 / 312</span>
+          </div>
+          <div class="shoe-bar-track">
+            <div class="cut-marker" title="Cut Card (75% penetration)"></div>
+            <div class="shoe-bar-fill" id="shoeBarFill"></div>
+          </div>
+        </div>
+        <div class="shoe-box" style="min-width: 130px;">
+          <div class="shoe-label">
+            <span>Discard Tray</span>
+            <span id="discardCountText">0 cards</span>
+          </div>
+          <div style="font-size: 0.75rem; color: var(--text-muted);" id="cutStatusText">Cut card: Ready</div>
+        </div>
+      </div>
+
+      <div class="dealer-zone">
+        <div class="score-pill" id="scorePill">Dealer: —</div>
+        <div class="cards-row" id="cardsRow"></div>
+        <div class="status-banner" id="statusBanner">Press "Deal Hand" to deal two cards from the shoe.</div>
+      </div>
+
+      <div>
+        <div class="table-arc-text" id="ruleBanner">DEALER MUST DRAW TO 16 AND HIT SOFT 17</div>
+        <div class="action-bar">
+          <button class="primary" id="btnDeal">Deal Hand (D)</button>
+          <button id="btnFlip" disabled>Flip Hole Card (F)</button>
+          <button id="btnHit" disabled>Hit (H)</button>
+          <button class="action-auto" id="btnAuto" disabled>Auto-Play Dealer (Space)</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="panel">
+        <h3>
+          <span>Dealer Outcomes</span>
+          <button id="btnSim25" style="padding: 3px 8px; font-size: 0.74rem;">Sim 25</button>
+        </h3>
+        <div class="stats-grid" id="statsGrid"></div>
+        <div style="margin-top: 8px; display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--text-muted);">
+          <span id="totalHandsLabel">Total Hands: 0</span>
+          <a href="#" id="resetStatsLink" style="color: var(--gold); text-decoration: none;">Reset</a>
+        </div>
+      </div>
+
+      <div class="panel" style="flex: 1;">
+        <h3>Recent Hands</h3>
+        <div class="history-list" id="historyList">
+          <div style="color: var(--text-muted); font-size: 0.8rem;">No hands completed yet.</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const SUITS = [
+      { symbol: "♠", color: "black" },
+      { symbol: "♥", color: "red" },
+      { symbol: "♦", color: "red" },
+      { symbol: "♣", color: "black" }
+    ];
+    const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+
+    let shoe = [];
+    let discardCount = 0;
+    let totalShoeCards = 312;
+    let cutCardReached = false;
+    let hand = [];
+    let holeHidden = false;
+    let handActive = false;
+    let autoPlaying = false;
+
+    const stats = { total: 0, BJ: 0, 21: 0, 20: 0, 19: 0, 18: 0, 17: 0, BUST: 0 };
+    let history = [];
+
+    const els = {
+      deckCount: document.getElementById("deckCount"),
+      soft17Rule: document.getElementById("soft17Rule"),
+      holeMode: document.getElementById("holeMode"),
+      btnShuffle: document.getElementById("btnShuffle"),
+      btnDeal: document.getElementById("btnDeal"),
+      btnFlip: document.getElementById("btnFlip"),
+      btnHit: document.getElementById("btnHit"),
+      btnAuto: document.getElementById("btnAuto"),
+      btnSim25: document.getElementById("btnSim25"),
+      cardsRow: document.getElementById("cardsRow"),
+      scorePill: document.getElementById("scorePill"),
+      statusBanner: document.getElementById("statusBanner"),
+      ruleBanner: document.getElementById("ruleBanner"),
+      shoeCountText: document.getElementById("shoeCountText"),
+      shoeBarFill: document.getElementById("shoeBarFill"),
+      discardCountText: document.getElementById("discardCountText"),
+      cutStatusText: document.getElementById("cutStatusText"),
+      statsGrid: document.getElementById("statsGrid"),
+      totalHandsLabel: document.getElementById("totalHandsLabel"),
+      resetStatsLink: document.getElementById("resetStatsLink"),
+      historyList: document.getElementById("historyList")
+    };
+
+    function playClick(freq = 520, duration = 0.04) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function buildAndShuffleShoe() {
+      const decks = parseInt(els.deckCount.value, 10);
+      shoe = [];
+      for (let d = 0; d < decks; d++) {
+        for (const suit of SUITS) {
+          for (const rank of RANKS) {
+            shoe.push({ rank, suit: suit.symbol, color: suit.color });
+          }
+        }
+      }
+      for (let i = shoe.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shoe[i], shoe[j]] = [shoe[j], shoe[i]];
+      }
+      totalShoeCards = shoe.length;
+      discardCount = 0;
+      cutCardReached = false;
+      hand = [];
+      handActive = false;
+      holeHidden = false;
+      renderHand();
+      updateShoeUI();
+      updateButtons();
+      els.statusBanner.textContent = `Fresh ${decks}-deck shoe shuffled (${totalShoeCards} cards).`;
+      playClick(420, 0.07);
+    }
+
+    function drawCard() {
+      if (shoe.length === 0) {
+        buildAndShuffleShoe();
+      }
+      const card = shoe.pop();
+      if (shoe.length <= Math.floor(totalShoeCards * 0.25)) {
+        cutCardReached = true;
+      }
+      updateShoeUI();
+      return card;
+    }
+
+    function evaluateHand(cards) {
+      let total = 0;
+      let aces = 0;
+      for (const c of cards) {
+        if (c.rank === "A") {
+          aces += 1;
+          total += 11;
+        } else if (["K", "Q", "J"].includes(c.rank)) {
+          total += 10;
+        } else {
+          total += parseInt(c.rank, 10);
+        }
+      }
+      while (total > 21 && aces > 0) {
+        total -= 10;
+        aces -= 1;
+      }
+      const isSoft = aces > 0;
+      const isBlackjack = cards.length === 2 && total === 21;
+      const isBust = total > 21;
+      return { total, isSoft, isBlackjack, isBust };
+    }
+
+    function shouldDealerHit(evalResult) {
+      if (evalResult.isBust) return false;
+      if (evalResult.total < 17) return true;
+      if (evalResult.total === 17 && evalResult.isSoft && els.soft17Rule.value === "H17") {
+        return true;
+      }
+      return false;
+    }
+
+    function updateShoeUI() {
+      els.shoeCountText.textContent = `${shoe.length} / ${totalShoeCards}`;
+      const pct = Math.max(0, Math.min(100, (shoe.length / totalShoeCards) * 100));
+      els.shoeBarFill.style.width = `${pct}%`;
+      els.discardCountText.textContent = `${discardCount} cards`;
+      els.cutStatusText.textContent = cutCardReached
+        ? "Cut card reached! Reshuffle next."
+        : "Cut card: Ready";
+      els.cutStatusText.style.color = cutCardReached ? "#ffea00" : "var(--text-muted)";
+    }
+
+    function renderHand() {
+      els.cardsRow.innerHTML = "";
+      hand.forEach((card, idx) => {
+        const isDown = idx === 1 && holeHidden;
+        const cardEl = document.createElement("div");
+        cardEl.className = "card" + (isDown ? " is-facedown" : "");
+        cardEl.innerHTML = `
+          <div class="card-face card-front ${card.color}">
+            <div class="card-corner"><span>${card.rank}</span><span>${card.suit}</span></div>
+            <div class="card-center">${card.suit}</div>
+            <div class="card-corner bottom"><span>${card.rank}</span><span>${card.suit}</span></div>
+          </div>
+          <div class="card-face card-back"></div>
+        `;
+        els.cardsRow.appendChild(cardEl);
+      });
+
+      els.scorePill.className = "score-pill";
+      if (hand.length === 0) {
+        els.scorePill.textContent = "Dealer: —";
+        return;
+      }
+
+      if (holeHidden) {
+        const upEval = evaluateHand([hand[0]]);
+        els.scorePill.textContent = `Showing: ${upEval.total} (${hand[0].rank}${hand[0].suit})`;
+        return;
+      }
+
+      const res = evaluateHand(hand);
+      if (res.isBlackjack) {
+        els.scorePill.textContent = "Dealer: BLACKJACK (21)";
+        els.scorePill.classList.add("bj");
+      } else if (res.isBust) {
+        els.scorePill.textContent = `Dealer: BUST (${res.total})`;
+        els.scorePill.classList.add("bust");
+      } else {
+        const softTag = res.isSoft ? "Soft " : "Hard ";
+        els.scorePill.textContent = `Dealer: ${softTag}${res.total}`;
+      }
+    }
+
+    function completeHand(silent = false) {
+      handActive = false;
+      holeHidden = false;
+      const res = evaluateHand(hand);
+      let outcomeKey = String(res.total);
+      let badgeClass = "badge-stand";
+      let label = `Stand ${res.total}`;
+
+      if (res.isBlackjack) {
+        outcomeKey = "BJ";
+        badgeClass = "badge-bj";
+        label = "Blackjack";
+      } else if (res.isBust) {
+        outcomeKey = "BUST";
+        badgeClass = "badge-bust";
+        label = `Bust (${res.total})`;
+      }
+
+      stats.total += 1;
+      stats[outcomeKey] = (stats[outcomeKey] || 0) + 1;
+
+      const cardsStr = hand.map(c => `${c.rank}${c.suit}`).join(" ");
+      history.unshift({ num: stats.total, cardsStr, label, badgeClass });
+      if (history.length > 40) history.pop();
+
+      if (!silent) {
+        renderHand();
+        renderStats();
+        els.statusBanner.textContent = `Hand complete: ${label}. Press "Deal Hand" for next round.`;
+      }
+      updateButtons();
+    }
+
+    function startNewHand() {
+      if (autoPlaying) return;
+      if (hand.length > 0) {
+        discardCount += hand.length;
+      }
+      if (cutCardReached || shoe.length < 15) {
+        buildAndShuffleShoe();
+      }
+      hand = [drawCard(), drawCard()];
+      holeHidden = els.holeMode.value === "hidden";
+      handActive = true;
+      updateShoeUI();
+      renderHand();
+      playClick(600, 0.04);
+
+      if (!holeHidden) {
+        const res = evaluateHand(hand);
+        if (res.isBlackjack) {
+          completeHand();
+          return;
+        }
+        if (!shouldDealerHit(res)) {
+          completeHand();
+          return;
+        }
+        els.statusBanner.textContent = "Dealer must hit until 17 or higher.";
+      } else {
+        els.statusBanner.textContent = "Flip the hole card or press Auto-Play Dealer.";
+      }
+      updateButtons();
+    }
+
+    function flipHoleCard() {
+      if (!handActive || !holeHidden) return;
+      holeHidden = false;
+      renderHand();
+      playClick(480, 0.04);
+
+      const res = evaluateHand(hand);
+      if (res.isBlackjack || !shouldDealerHit(res)) {
+        completeHand();
+      } else {
+        els.statusBanner.textContent = `Dealer has ${res.isSoft ? "Soft " : ""}${res.total} — must hit.`;
+        updateButtons();
+      }
+    }
+
+    function hitDealer() {
+      if (!handActive) return;
+      if (holeHidden) {
+        flipHoleCard();
+        return;
+      }
+      const resBefore = evaluateHand(hand);
+      if (!shouldDealerHit(resBefore)) {
+        completeHand();
+        return;
+      }
+      hand.push(drawCard());
+      renderHand();
+      playClick(660, 0.04);
+
+      const resAfter = evaluateHand(hand);
+      if (!shouldDealerHit(resAfter)) {
+        completeHand();
+      } else {
+        els.statusBanner.textContent = `Dealer draws to ${resAfter.isSoft ? "Soft " : ""}${resAfter.total} — must hit again.`;
+        updateButtons();
+      }
+    }
+
+    async function autoPlayDealer() {
+      if (!handActive || autoPlaying) return;
+      autoPlaying = true;
+      updateButtons();
+
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      if (holeHidden) {
+        await wait(260);
+        flipHoleCard();
+      }
+      while (handActive) {
+        await wait(420);
+        if (!handActive) break;
+        hitDealer();
+      }
+      autoPlaying = false;
+      updateButtons();
+    }
+
+    function simulate25Hands() {
+      if (autoPlaying) return;
+      for (let i = 0; i < 25; i++) {
+        if (hand.length > 0) discardCount += hand.length;
+        if (cutCardReached || shoe.length < 15) {
+          buildAndShuffleShoe();
+        }
+        hand = [drawCard(), drawCard()];
+        let res = evaluateHand(hand);
+        while (!res.isBlackjack && shouldDealerHit(res)) {
+          hand.push(drawCard());
+          res = evaluateHand(hand);
+        }
+        completeHand(true);
+      }
+      renderHand();
+      renderStats();
+      updateShoeUI();
+      els.statusBanner.textContent = "Simulated 25 dealer hands.";
+    }
+
+    function updateButtons() {
+      els.btnDeal.disabled = autoPlaying;
+      els.btnFlip.disabled = autoPlaying || !handActive || !holeHidden;
+      els.btnHit.disabled = autoPlaying || !handActive;
+      els.btnAuto.disabled = autoPlaying || !handActive;
+    }
+
+    function renderStats() {
+      const keys = [
+        { k: "BJ", label: "Blackjack" },
+        { k: "21", label: "21 (Multi)" },
+        { k: "20", label: "20" },
+        { k: "19", label: "19" },
+        { k: "18", label: "18" },
+        { k: "17", label: "17" },
+        { k: "BUST", label: "Dealer Bust" }
+      ];
+      els.statsGrid.innerHTML = keys.map(({ k, label }) => {
+        const count = stats[k] || 0;
+        const pct = stats.total > 0 ? ((count / stats.total) * 100).toFixed(1) : "0.0";
+        return `<div class="stat-item"><span>${label}</span><span class="stat-val">${count} (${pct}%)</span></div>`;
+      }).join("");
+
+      els.totalHandsLabel.textContent = `Total Hands: ${stats.total}`;
+
+      if (history.length === 0) {
+        els.historyList.innerHTML = `<div style="color: var(--text-muted); font-size: 0.8rem;">No hands completed yet.</div>`;
+      } else {
+        els.historyList.innerHTML = history.map(item => `
+          <div class="history-row">
+            <span>#${item.num} · ${item.cardsStr}</span>
+            <span class="badge ${item.badgeClass}">${item.label}</span>
+          </div>
+        `).join("");
+      }
+    }
+
+    els.btnShuffle.addEventListener("click", buildAndShuffleShoe);
+    els.deckCount.addEventListener("change", buildAndShuffleShoe);
+    els.soft17Rule.addEventListener("change", () => {
+      els.ruleBanner.textContent = els.soft17Rule.value === "H17"
+        ? "DEALER MUST DRAW TO 16 AND HIT SOFT 17"
+        : "DEALER MUST DRAW TO 16 AND STAND ON ALL 17S";
+    });
+    els.btnDeal.addEventListener("click", startNewHand);
+    els.btnFlip.addEventListener("click", flipHoleCard);
+    els.btnHit.addEventListener("click", hitDealer);
+    els.btnAuto.addEventListener("click", autoPlayDealer);
+    els.btnSim25.addEventListener("click", simulate25Hands);
+    els.resetStatsLink.addEventListener("click", e => {
+      e.preventDefault();
+      Object.keys(stats).forEach(k => stats[k] = 0);
+      history = [];
+      renderStats();
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.code === "KeyD") startNewHand();
+      else if (e.code === "KeyF") flipHoleCard();
+      else if (e.code === "KeyH") hitDealer();
+      else if (e.code === "Space") {
+        e.preventDefault();
+        autoPlayDealer();
+      }
+    });
+
+    renderStats();
+    buildAndShuffleShoe();
+  </script>
+</body>
+</html>
